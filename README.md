@@ -205,6 +205,37 @@ publishes JSON to Kafka on `<KAFKA_TOPIC_PREFIX>download.client.<kind>`:
 Every event has `client_id` (the client's job id), `adapter` (the client id —
 for environment clients still the type name) and `client_type`.
 
+### Job states
+
+`state` (on `progress` events, in the list and in the describe answer) is one
+of five values:
+
+| State | Meaning |
+|---|---|
+| `queued` | the client holds the job and has not started it |
+| `downloading` | the client is working on it |
+| `paused` | the client holds the job, its download is not finished, and its owner paused or stopped it |
+| `completed` | the download is complete |
+| `failed` | the client reports failure |
+
+- `paused` is a job still in its client, not moving. It is polled on, no
+  `completed` or `failed` event is published for it, and the gateway does not
+  give up on it. A `progress` event for it carries `speed_bps` 0 and `eta_sec`
+  null. A later poll moves it on: resumed, it is `downloading`; finished, it is
+  `completed`.
+- A job whose download is complete stays `completed`, whatever its client says
+  about seeding or uploading being paused or stopped.
+- Only what the client says of the job counts. A client that is paused as a
+  whole does not turn its jobs to `paused`.
+- `native_state` is the client's own word and goes along as before.
+- A client type with no notion of a paused job keeps its fold.
+- The list and the progress events show a pause or resume at the next poll; the
+  describe answer asks the client now.
+
+**A consumer that does not know `paused` must be updated before it meets this
+version.** Before this version a paused usenet job was reported `queued` and a
+paused torrent `downloading`.
+
 The brokers are reached over mTLS when any of `KAFKA_TLS_CERT`, `KAFKA_TLS_KEY`
 and `KAFKA_TLS_CA` is set (the certificate and key are then required), and in
 plaintext when none is. Without `KAFKA_BROKERS` the publisher runs in log-only
