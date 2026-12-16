@@ -65,7 +65,8 @@ type Progress struct {
 	State        string `json:"state"`
 	// NativeState is the download client's own state string (qBittorrent
 	// "stalledDL"/"pausedDL"/"metaDL", NZBGet "PAUSED"/"REPAIRING"/…). State is
-	// the coarse fold; this is what a console shows a human.
+	// the coarse fold (queued, downloading, paused, completed, failed); this is
+	// what a console shows a human. A paused job carries speed 0 and no eta.
 	NativeState     string  `json:"native_state,omitempty"`
 	ProgressPct     float64 `json:"progress_pct"`
 	DownloadedBytes int64   `json:"downloaded_bytes"`

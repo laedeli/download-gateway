@@ -167,7 +167,8 @@ func (o *ODownloader) Describe(ctx context.Context, packageID string) (JobView, 
 //
 // Terminal rule: a package is completed only when every link is FINISHED;
 // it is failed if any link is FAILED/CANCELLED and none is still running;
-// otherwise it is downloading (or queued if nothing has started).
+// paused when every unfinished link is PAUSED and none failed; otherwise it is
+// downloading (or queued if nothing has started).
 func foldODL(links []odlDownloadView) JobView {
 	if len(links) == 0 {
 		// The package is gone (or never had links): report "not found" so the
@@ -182,6 +183,7 @@ func foldODL(links []odlDownloadView) JobView {
 	anyRunning := false
 	anyFailed := false
 	anyStarted := false
+	unfinished, paused := 0, 0 // links not FINISHED, and of those the PAUSED ones
 	files := make([]string, 0, len(links))
 	for _, l := range links {
 		jv.BytesDone += l.BytesDone
@@ -198,6 +200,12 @@ func foldODL(links []odlDownloadView) JobView {
 		}
 		if l.OutputPath != "" {
 			files = append(files, l.OutputPath)
+		}
+		if l.State != "FINISHED" {
+			unfinished++
+			if l.State == "PAUSED" {
+				paused++
+			}
 		}
 		switch l.State {
 		case "FINISHED":
@@ -219,6 +227,9 @@ func foldODL(links []odlDownloadView) JobView {
 		jv.Files = files
 	case anyFailed && !anyRunning:
 		jv.State = StatusFailed
+	case !anyFailed && unfinished > 0 && paused == unfinished:
+		// Every link still to do is held paused.
+		holdPaused(&jv)
 	case anyStarted:
 		jv.State = StatusDownloading
 	default:

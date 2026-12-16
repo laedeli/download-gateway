@@ -246,8 +246,11 @@ func foldNZBGroup(g nzbGroup) JobView {
 	// Everything in the queue is "not done yet", but keep the native status so a
 	// console can show paused / repairing / unpacking.
 	v.State = StatusDownloading
-	if g.Status == "QUEUED" || g.Status == "PAUSED" {
+	switch g.Status {
+	case "QUEUED":
 		v.State = StatusQueued
+	case "PAUSED":
+		holdPaused(&v)
 	}
 	return v
 }

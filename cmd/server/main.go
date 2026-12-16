@@ -621,8 +621,14 @@ func (g *gateway) pollOne(ctx context.Context, job *tracked) {
 		} else {
 			g.clearMissing(job)
 		}
-		pb, pt := g.prevSample(job)
-		fillDerived(&v, pb, pt)
+		if v.State == adapters.StatusPaused {
+			// Held, not moving: no speed, no time left, and no rate derived
+			// from bytes that arrived before the pause.
+			v.SpeedBps, v.EtaSec = 0, -1
+		} else {
+			pb, pt := g.prevSample(job)
+			fillDerived(&v, pb, pt)
+		}
 		_ = g.pub.EmitProgress(ctx, events.Progress{
 			ClientID: job.clientJobID, Adapter: job.adapter, ClientType: job.clientType,
 			WantedItemID:    job.wantedItemID,

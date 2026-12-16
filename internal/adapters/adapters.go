@@ -65,7 +65,18 @@ const (
 	StatusDownloading Status = "downloading"
 	StatusCompleted   Status = "completed"
 	StatusFailed      Status = "failed"
+	// StatusPaused is a job that is in its client, not finished, not failed, and
+	// held paused by its owner. It is not moving, and it is not lost.
+	StatusPaused Status = "paused"
 )
+
+// holdPaused turns a snapshot into a paused job: it is not moving, so it has no
+// speed and no time left.
+func holdPaused(v *JobView) {
+	v.State = StatusPaused
+	v.SpeedBps = 0
+	v.EtaSec = -1
+}
 
 // JobView is the rich, per-poll snapshot an adapter exposes so the
 // gateway can build stube.download.client.{progress,completed,failed}

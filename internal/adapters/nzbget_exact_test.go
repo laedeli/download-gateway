@@ -40,7 +40,7 @@ func TestFoldNZBGroupStates(t *testing.T) {
 	}{
 		{"DOWNLOADING", StatusDownloading},
 		{"QUEUED", StatusQueued},
-		{"PAUSED", StatusQueued},
+		{"PAUSED", StatusPaused},
 		{"REPAIRING", StatusDownloading},
 		{"UNPACKING", StatusDownloading},
 	} {

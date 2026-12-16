@@ -332,14 +332,19 @@ func foldQB(t qbTorrent) JobView {
 	case "error", "missingFiles":
 		v.State = StatusFailed
 		v.Message = "qbittorrent state: " + t.State
-	case "uploading", "pausedUP", "queuedUP", "stalledUP", "checkingUP", "forcedUP":
+	case "uploading", "pausedUP", "stoppedUP", "queuedUP", "stalledUP", "checkingUP", "forcedUP":
+		// Download done: a paused or stopped upload stays completed.
 		v.State = StatusCompleted
 		v.Files = contentFiles(t)
 	default:
-		if t.Progress >= 1.0 {
+		switch {
+		case t.Progress >= 1.0:
 			v.State = StatusCompleted
 			v.Files = contentFiles(t)
-		} else {
+		case t.State == "pausedDL" || t.State == "stoppedDL":
+			// Held by its owner, download not finished. 4.x says paused, 5.x stopped.
+			holdPaused(&v)
+		default:
 			v.State = StatusDownloading
 		}
 	}
